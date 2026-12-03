@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>TinyRepro · 中文离线入门</title>
+<style>
+:root{--ink:#172c31;--muted:#526467;--paper:#faf8f1;--line:#cbd0c6;--teal:#0d5d56;--light:#dfeee1;--gold:#d8a840}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.75 "Atkinson Hyperlegible Next","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+header,main,footer{max-width:1040px;margin:auto;padding-inline:clamp(18px,5vw,58px)}
+header{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding-block:15px;border-bottom:1px solid var(--line)}
+header strong{letter-spacing:-.04em;font-size:1.35rem}nav,.links{display:flex;gap:1rem;flex-wrap:wrap}
+a{color:var(--teal);text-underline-offset:4px}nav a{font-size:.88rem;text-decoration:none}nav a:hover,nav a:focus{text-decoration:underline}
+main{padding-bottom:32px}h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.32}h1{font-size:clamp(2.2rem,6.2vw,4.8rem);letter-spacing:-.055em;font-weight:750;max-width:14em}
+h2{font-size:clamp(1.45rem,3.6vw,2.05rem);letter-spacing:-.035em;margin-bottom:.65rem}h3{font-size:1.12rem;margin:1.3rem 0 .4rem}
+.hero{padding-block:clamp(32px,6vw,62px) 22px}.hero p{max-width:40em;color:var(--muted);margin-top:.8rem;font-size:1.07rem}
+section{padding-block:28px;border-bottom:1px solid var(--line);scroll-margin-block:1em}
+.sample{display:grid;grid-template-columns:1fr 1.25fr;gap:clamp(20px,4vw,44px);align-items:start}
+.result{background:var(--light);padding:20px 22px;border-left:5px solid var(--teal);border-radius:2px}
+.result b{font-size:clamp(1.3rem,3vw,2.1rem);font-weight:650;color:var(--teal)}.result p{margin-top:5px}
+table{border-collapse:collapse;width:100%;font-size:.92rem}th,td{text-align:left;border-bottom:1px solid var(--line);padding:6px 10px}th{color:var(--muted);font-weight:600}
+code,pre{font-family:"IBM Plex Mono","SFMono-Regular",Consolas,monospace}code{overflow-wrap:anywhere}pre{background:#163637;color:#f6f7ed;padding:16px 18px;border-radius:5px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-size:.88rem;margin:10px 0}
+details{margin:.8em 0}summary{cursor:pointer;color:var(--teal);font-weight:650}summary:focus-visible,a:focus-visible{outline:2px solid var(--teal);outline-offset:4px}
+.note{border-left:4px solid var(--gold);padding:8px 16px;background:#f7f0dc;margin:1em 0}
+dt{font-weight:700;color:var(--teal)}dd{margin:0 0 9px}.links{font-size:.9rem}footer{padding-block:16px 30px;color:var(--muted);font-size:.9rem}
+@media(max-width:650px){.sample{grid-template-columns:1fr}nav{gap:.6rem}header{align-items:baseline}th,td{padding:6px}.hero{padding-top:32px}}
+@media print{body{background:white;color:black}nav{display:none}pre{background:#eee;color:black}section{break-inside:avoid}a{color:inherit}}
+</style>
+</head>
+<body>
+<header><strong>TinyRepro</strong><nav aria-label="章节"><a href="#run">试跑</a><a href="#report">复核</a><a href="#checker">接入检查器</a></nav></header>
+<main>
+<div class="hero"><h1>留下触发同一错误的那几行</h1><p>在本机缩减 CSV 或纯数据 XLSX。先用自带的问卷样例观察一次删行，再把可信的导入检查器接进来。</p></div>
+<section class="sample" aria-labelledby="example">
+<div><h2 id="example">一对看起来相似的选项码</h2><p>合成问卷中，导入程序把文本选项码当整数读取。<code>01</code> 和 <code>1</code> 因此发生碰撞。只要这两行都在，检查器就能报告同一个错误。</p></div>
+<div class="result"><b>8 行 → 2 行</b><table><caption style="text-align:left">缩减后的问卷样例</caption><thead><tr><th scope="col">response_id</th><th scope="col">option_code</th><th scope="col">answer</th></tr></thead><tbody><tr><td>S03</td><td><code>01</code></td><td>orange</td></tr><tr><td>S06</td><td><code>1</code></td><td>blue</td></tr></tbody></table><p>表头、原有行序以及前导零均保留。</p></div>
+</section>
+<section id="run"><h2>试跑问卷 CSV</h2><p>准备 Python 3.9 或更高版本。解压源码 ZIP，在含有 <code>README.md</code> 的文件夹打开终端。下面的命令会创建新目录 <code>demo-survey</code>。再次运行时，请换一个未使用的目录名。</p>
+<h3>macOS / Linux</h3><pre><code>python3 -m tinyrepro examples/survey.csv --out demo-survey --key response_id --signature SURVEY_CODE_COLLISION -- python3 examples/check_import.py "{input}"</code></pre>
+<details><summary>Windows PowerShell 命令</summary><pre><code>py -3 -m tinyrepro examples/survey.csv --out demo-survey --key response_id --signature SURVEY_CODE_COLLISION -- py -3 examples/check_import.py "{input}"</code></pre><p>如果系统通过 <code>python</code> 启动 Python，把命令中的两处 <code>py -3</code> 都换成 <code>python</code>。</p></details>
+<p><code>--key</code> 指定原表中的键列，可以重复使用。<code>--signature</code> 指定唯一接受的业务错误。末尾 <code>"{input}"</code> 是一个完整参数，每次都指向临时候选文件。</p>
+<h3>换一个库存 XLSX</h3><pre><code>python3 -m tinyrepro examples/inventory.xlsx --out demo-stock --key item_id --signature STOCK_UNIT_CONFLICT -- python3 examples/check_import.py "{input}"</code></pre>
+<p>这次保留的是货号 <code>01</code> 的两行库存记录：一行用 <code>kg</code>，另一行用 <code>g</code>。文本货号、数字数量和布尔启用状态在输出中维持各自类型。</p></section>
+<section id="report"><h2>复核结果，再决定能否分享</h2><dl>
+<dt>打开 reduced.csv 或 reduced.xlsx</dt><dd>检查实际保留的表头与每个值。查看 CSV 的前导零时可用文本编辑器；电子表格应用可能在打开 CSV 时自行转成数字。</dd>
+<dt>查看 report.json</dt><dd><code>before / after</code> 给出数据行数、字节数与 SHA-256。<code>schema</code> 列出键、列顺序和各列类型。<code>original_data_row_numbers</code> 从第一条数据记为 1。</dd>
+<dt>读懂搜索结果</dt><dd><code>search.outcomes.different</code> 记录曾出现的其他错误。问卷中只保留 <code>01</code> 会触发 <code>SURVEY_REFERENCE_MISSING</code>，不会被选为碰撞样本。若 <code>search.stop</code> 为 <code>budget</code>，已交付经复核的阶段结果；可提高预算并使用新的输出目录。</dd>
+<dt>重跑已经生成的文件</dt><dd>下面的命令对成品连续检查两次，保留已有文件。报告里的 <code>rerun_argv</code> 也给出了逐项参数。</dd></dl>
+<pre><code>python3 -m tinyrepro demo-survey/reduced.csv --verify-only --signature SURVEY_CODE_COLLISION -- python3 examples/check_import.py "{input}"</code></pre>
+<div class="note"><strong>人工审阅每个保留值。</strong> 缩减会保留原始内容，不能代替脱敏。列名、剩余数据、报告中的路径与自定义参数都可能包含敏感信息。请仅分享已经审阅的副本。</div></section>
+<section id="checker"><h2>接入自己的检查器</h2><p>选择可信、可离线运行的本地程序。每次检查使用独立工作目录与候选副本，按参数数组启动。临时目录用于隔离文件操作；检查器仍具备当前用户的系统权限。</p>
+<pre><code>{"status":"fail","signature":"STOCK_UNIT_CONFLICT"}</code></pre>
+<p>检查器正常退出并向 stdout 仅输出一个 JSON 对象。导入成功输出 <code>{"status":"pass"}</code>；候选不符合输入条件输出 <code>{"status":"invalid"}</code>。不同错误、超时、非零退出和无法判读的输出都单独计数。不要使用随行号或时间改变的标识。</p>
+<details><summary>文件为何会被拒绝？</summary><p>CSV 必须是带唯一表头的 UTF-8 逗号分隔表格，每行字段数一致。XLSX 接受受限的普通单表结构；公式、宏、自定义样式、命名区域、多工作表或不支持的结构会在检查器启动前拒绝。保留原件，如另存纯数据副本，应先确认仍可复现原错误。输入上限为 8 MiB。</p></details>
+<details><summary>如何限制等待时间？</summary><p>在 <code>--</code> 前指定 <code>--timeout 2 --max-checks 60</code>。每次检查最多 2 秒，整个过程最多调用 60 次，包含原件、候选和最终复核。若原件或最终样本不能稳定复现，本次不会交付结果。</p></details>
+</section>
+</main><footer><div class="links"><a href="README.md">双语 README</a><a href="examples/survey.csv">合成 CSV</a><a href="examples/inventory.xlsx">合成 XLSX</a><a href="THIRD_PARTY.md">算法与依赖声明</a></div></footer>
+</body></html>

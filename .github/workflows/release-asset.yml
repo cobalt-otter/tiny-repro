@@ -1,0 +1,26 @@
+name: Attach portable CLI
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+jobs:
+  attach:
+    if: github.event.release.tag_name == 'v1.0.0' && github.repository == 'cobalt-otter/tiny-repro'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/v1.0.0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -v
+      - run: python tools/build_zipapp.py tinyrepro.pyz
+      - run: gh release upload v1.0.0 tinyrepro.pyz --repo cobalt-otter/tiny-repro
+        env:
+          GH_TOKEN: ${{ github.token }}
