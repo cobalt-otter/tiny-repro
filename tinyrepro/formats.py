@@ -66,7 +66,15 @@ class _CsvTable:
 
     def render(self, indices: Sequence[int]) -> bytes:
         indices = check_indices(indices, self.row_count)
-        return b"".join([self.header_record, *(self.records[index] for index in indices)])
+        parts = [self.header_record]
+        for index in indices:
+            record = self.records[index]
+            # A newly adjacent blank LF record would merge with a bare CR.
+            # Complete the preceding CRLF first so the blank row survives.
+            if record == b"\n" and parts[-1].endswith(b"\r"):
+                parts.append(b"\n")
+            parts.append(record)
+        return b"".join(parts)
 
     def column_types(self, indices: Sequence[int]) -> tuple[tuple[str, ...], ...]:
         check_indices(indices, self.row_count)

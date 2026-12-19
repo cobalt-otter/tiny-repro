@@ -136,6 +136,16 @@ class CsvTests(unittest.TestCase):
         self.assertEqual(table.row_count, 2)
         self.assertEqual(table.render((1,)), b"key\r\n\r\n")
 
+    def test_blank_row_survives_new_cr_lf_adjacency_after_deletion(self):
+        for prefix, retained in ((b"id\r", ()), (b"id\nkeep\r", (0,))):
+            with self.subTest(prefix=prefix):
+                source = prefix + b"discard\n\n"
+                table = load_bytes(source, ".csv")
+                self.assertEqual(table.render(range(table.row_count)), source)
+                result = table.render(retained + (table.row_count - 1,))
+                self.assertEqual(load_bytes(result, ".csv").row_count, len(retained) + 1)
+                self.assertEqual(result, prefix + b"\n\n")
+
     def test_invalid_csv_and_unsupported_extension(self):
         for data in (b"", b"a,a\n1,2", b"a,\n1,2", b"a,b\nx", b'a,b\n1,"unfinished', b"k\n\xff", b"k\n\0"):
             with self.subTest(data=data), self.assertRaises(ValueError):

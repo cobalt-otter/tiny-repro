@@ -3,6 +3,7 @@
 import csv
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -247,6 +248,21 @@ class TinyReproCLI(unittest.TestCase):
         self.assertEqual(self.source.read_bytes(), CSV_INPUT)
         self.assertEqual(self.source.stat().st_mtime_ns, original_mtime)
 
+    def test_report_replays_option_like_signature(self):
+        self.write_checker('emit("fail", "--timeout")')
+        result = self.invoke([
+            sys.executable, "-m", "tinyrepro", str(self.source),
+            "--out", str(self.output), "--key", "id", "--signature=--timeout",
+        ])
+        self.assert_success(result)
+        report = self.read_report()
+        rerun = subprocess.run(
+            report["rerun_argv"], cwd=report["rerun_working_directory"],
+            capture_output=True, encoding="utf-8", timeout=30,
+        )
+        self.assert_success(rerun)
+        self.assertIn("Verified the exact signature twice", rerun.stdout)
+
     def test_checker_gets_literal_arguments_and_disposable_copies(self):
         log = self.scratch / "workspace paths.jsonl"
         marker = "literal & | $(argument) %UNCHANGED% 确"
@@ -424,6 +440,22 @@ class TinyReproCLI(unittest.TestCase):
             self.assert_refused(result, r"final|stable|signature|reproduc")
             self.assertFalse(self.output.exists())
         self.assertEqual(self.source.read_bytes(), b"id\r\ndiscard\r\nkeep\r\n")
+
+    def test_help_is_readable_on_ascii_stdout(self):
+        result = subprocess.run(
+            [sys.executable, "-m", "tinyrepro", "--help"], cwd=ROOT,
+            capture_output=True, timeout=15, env={**os.environ, "PYTHONIOENCODING": "ascii:strict"},
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--verify-only", result.stdout.decode("ascii"))
+
+    def test_directory_with_table_suffix_is_not_an_input_file(self):
+        self.source = self.scratch / "input folder.csv"
+        self.source.mkdir()
+        result = self.run_cli()
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("input must be a regular file", result.stderr)
+        self.assertFalse(self.output.exists())
 
     def test_invalid_schema_is_refused_before_the_checker_runs(self):
         marker = self.scratch / "ran"

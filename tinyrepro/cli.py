@@ -24,10 +24,20 @@ OUTCOMES = ("match", "pass", "different", "invalid", "timeout", "inconclusive")
 
 def read_snapshot(path):
     flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
-    with os.fdopen(os.open(path, flags), "rb") as stream:
-        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+    try:
+        fd = os.open(path, flags)
+    except (IsADirectoryError, PermissionError):
+        # Windows can deny the open before we can inspect the descriptor.
+        if Path(path).is_dir():
+            raise ValueError("input must be a regular file") from None
+        raise
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
             raise ValueError("input must be a regular file")
-        data = stream.read(INPUT_LIMIT + 1)
+        with os.fdopen(fd, "rb", closefd=False) as stream:
+            data = stream.read(INPUT_LIMIT + 1)
+    finally:
+        os.close(fd)
     if len(data) > INPUT_LIMIT:
         raise ValueError("input exceeds 8 MiB")
     return data
@@ -173,8 +183,8 @@ def cli(arguments):
     parser.add_argument("--out", type=Path, help="new result directory inside an existing parent")
     parser.add_argument("--key", action="append", default=[], help="exact header to retain (repeatable)")
     parser.add_argument("--signature", required=True, help="exact logical failure identifier")
-    parser.add_argument("--timeout", type=float, default=3.0, help="seconds per check (0.05–60)")
-    parser.add_argument("--max-checks", type=int, default=128, help="all process invocations, including confirmations (6–512)")
+    parser.add_argument("--timeout", type=float, default=3.0, help="seconds per check (0.05 to 60)")
+    parser.add_argument("--max-checks", type=int, default=128, help="all process invocations, including confirmations (6 to 512)")
     parser.add_argument("--verify-only", action="store_true", help="recheck the given fixture twice without writing")
     before, sep, after = arguments, False, []
     if "--" in arguments:
@@ -219,7 +229,7 @@ def cli(arguments):
     archive = getattr(__loader__, "archive", None)
     launch = [str(Path(archive).absolute())] if archive else ["-m", "tinyrepro"]
     rerun = [sys.executable, *launch, str(args.out.absolute() / filename),
-             "--verify-only", "--signature", args.signature, "--timeout", str(args.timeout),
+             "--verify-only", f"--signature={args.signature}", "--timeout", str(args.timeout),
              "--", *argv]
     report = {
         "version": __version__, "signature": args.signature,

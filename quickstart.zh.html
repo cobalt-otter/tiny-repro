@@ -35,7 +35,7 @@ dt{font-weight:700;color:var(--teal)}dd{margin:0 0 9px}.links{font-size:.9rem}fo
 <div class="hero"><h1>留下触发同一错误的那几行</h1><p>在本机缩减 CSV 或纯数据 XLSX。先用自带的问卷样例观察一次删行，再把可信的导入检查器接进来。</p></div>
 <section class="sample" aria-labelledby="example">
 <div><h2 id="example">一对看起来相似的选项码</h2><p>合成问卷中，导入程序把文本选项码当整数读取。<code>01</code> 和 <code>1</code> 因此发生碰撞。只要这两行都在，检查器就能报告同一个错误。</p></div>
-<div class="result"><b>8 行 → 2 行</b><table><caption style="text-align:left">缩减后的问卷样例</caption><thead><tr><th scope="col">response_id</th><th scope="col">option_code</th><th scope="col">answer</th></tr></thead><tbody><tr><td>S03</td><td><code>01</code></td><td>orange</td></tr><tr><td>S06</td><td><code>1</code></td><td>blue</td></tr></tbody></table><p>表头、原有行序以及前导零均保留。</p></div>
+<div class="result"><b>8 行 → 2 行</b><table><caption style="text-align:left">缩减后的问卷样例</caption><thead><tr><th scope="col">response_<wbr>id</th><th scope="col">option_<wbr>code</th><th scope="col">answer</th></tr></thead><tbody><tr><td>S03</td><td><code>01</code></td><td>orange</td></tr><tr><td>S06</td><td><code>1</code></td><td>blue</td></tr></tbody></table><p>表头、原有行序以及前导零均保留。</p></div>
 </section>
 <section id="run"><h2>试跑问卷 CSV</h2><p>准备 Python 3.9 或更高版本。解压源码 ZIP，在含有 <code>README.md</code> 的文件夹打开终端。下面的命令会创建新目录 <code>demo-survey</code>。再次运行时，请换一个未使用的目录名。</p>
 <h3>macOS / Linux</h3><pre><code>python3 -m tinyrepro examples/survey.csv --out demo-survey --key response_id --signature SURVEY_CODE_COLLISION -- python3 examples/check_import.py "{input}"</code></pre>
