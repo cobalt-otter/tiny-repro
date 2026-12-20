@@ -53,4 +53,6 @@ TinyRepro finds a smaller ordered set of rows that still triggers your chosen im
 
 **Privacy.** Every retained row can still contain original sensitive values. Review the reduced document and report before sharing. Only the two bundled demonstration inputs are intended for public distribution.
 
-[Release history](CHANGELOG.md) · [Algorithm attribution and notices](THIRD_PARTY.md) · [MIT license](LICENSE)
+[Release history](CHANGELOG.md) · [Algorithm attribution and notices](THIRD_PARTY.md) · [MITNC-1.0](LICENSE)
+
+本分支中本项目有权授权的原创材料使用 [MITNC-1.0](LICENSE)。已发布的旧版、第三方组件和单独标注许可的快照，均保留各自的原许可。
