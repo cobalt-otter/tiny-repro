@@ -16,6 +16,7 @@ from . import __version__
 from .checker import run_check
 from .ddmin import ddmin
 from .formats import load_bytes
+from .report import render_html
 
 
 INPUT_LIMIT = 8 * 1024 * 1024
@@ -144,6 +145,7 @@ def reduce_table(table, original, suffix, argv, args):
         "checks": sum(counts.values()), "max_checks": args.max_checks,
         "timeout_seconds_per_check": args.timeout, "outcomes": dict(counts),
         "unstable_candidates": unstable, "final_confirmations": 2,
+        "exhausted_without_uncertainty": stop == "exhausted" and not uncertain,
         "one_row_minimal_verified": stop == "exhausted" and not uncertain,
         "elapsed_seconds": round(time.monotonic() - started, 4),
     }
@@ -154,12 +156,16 @@ def describe(data, rows):
     return {"rows": rows, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
 
 
-def write_bundle(directory, filename, fixture, report):
+def write_bundle(directory, filename, fixture, report, html_document=None):
     # Exclusive directory creation prevents two concurrent runs sharing an output.
     directory.mkdir(mode=0o700)
     created = []
+    members = [(filename, fixture), ("report.json", report)]
+    if html_document is not None:
+        members.append(("report.html",
+                        html_document.encode("utf-8") if isinstance(html_document, str) else html_document))
     try:
-        for name, content in ((filename, fixture), ("report.json", report)):
+        for name, content in members:
             path = directory / name
             with path.open("xb") as stream:
                 created.append(path)
@@ -243,7 +249,7 @@ def cli(arguments):
         "rerun_argv": rerun, "rerun_working_directory": str(Path.cwd()),
     }
     encoded = (json.dumps(report, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
-    write_bundle(args.out, filename, final, encoded)
+    write_bundle(args.out, filename, final, encoded, render_html(report))
     print(f"{table.row_count} -> {len(rows)} rows; {len(original)} -> {len(final)} bytes; "
           f"{search['checks']} checks; search {search['stop']}.")
     print(f"Saved {filename} and report.json. Review retained original values before sharing.")
