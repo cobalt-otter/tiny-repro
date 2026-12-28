@@ -15,7 +15,7 @@ python3 -m tinyrepro examples/inventory.xlsx --out demo-stock --key item_id --si
 
 两个样例各有 8 行数据。问卷导入把不同文本码 `01` 和 `1` 转成同一个整数。缩减后可看到这两行；只留 `01` 会触发另一个错误，不能交付。库存样例留下同一文本货号 `01` 的两种冲突单位，并保留数值数量和布尔启用状态。这些是项目自带的独立合成导入检查。
 
-在输出目录查看 `reduced.csv` 或 `reduced.xlsx`，再看 `report.json`。报告包含 SHA-256、前后字节与行数、原始数据行号（第一个数据行为 1）、保留的列名和类型、各类检查次数、耗时及精确复跑参数。从源码目录复核问卷结果：
+在输出目录查看 `reduced.csv` 或 `reduced.xlsx`，再看 `report.json`；`report.html` 是可以直接离线打开、隐藏数据单元格与本机路径的摘要网页（适合优先分享，仍需人工审阅）。报告包含 SHA-256、前后字节与行数、原始数据行号（第一个数据行为 1）、保留的列名和类型、各类检查次数、耗时及精确复跑参数。`search.exhausted_without_uncertainty` 与兼容保留的旧字段 `one_row_minimal_verified` 同值，只表示搜索穷尽且没有不稳定/不确定结果，不证明全局单行最小。从源码目录复核问卷结果：
 
 ```sh
 python3 -m tinyrepro demo-survey/reduced.csv --verify-only --signature SURVEY_CODE_COLLISION -- python3 examples/check_import.py "{input}"
